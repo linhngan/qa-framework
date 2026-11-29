@@ -21,6 +21,22 @@
         "postgres-mcp",
         "--access-mode=restricted"
       ]
+    },
+    "jira": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": [
+        "--env-file",
+        "${CLAUDE_PROJECT_DIR:-.}/.env",
+        "--python",
+        "3.12",
+        "mcp-atlassian==0.23.1",
+        "--read-only",
+        "--jira-projects-filter",
+        "SCRUM",
+        "--enabled-tools",
+        "jira_get_issue,jira_search"
+      ]
     }
   }
 }
