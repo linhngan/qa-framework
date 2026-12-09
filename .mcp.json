@@ -5,6 +5,38 @@
       "command": "npx",
       "args": ["@playwright/mcp@latest", "--isolated", "--browser", "chromium"],
       "env": {}
+    },
+    "postgres": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": [
+        "--env-file",
+        "${CLAUDE_PROJECT_DIR:-.}/.env",
+        "--python",
+        "3.12",
+        "--with",
+        "mcp~=1.0",
+        "--overrides",
+        "${CLAUDE_PROJECT_DIR:-.}/uv-overrides.txt",
+        "postgres-mcp",
+        "--access-mode=restricted"
+      ]
+    },
+    "jira": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": [
+        "--env-file",
+        "${CLAUDE_PROJECT_DIR:-.}/.env",
+        "--python",
+        "3.12",
+        "mcp-atlassian==0.23.1",
+        "--read-only",
+        "--jira-projects-filter",
+        "SCRUM",
+        "--enabled-tools",
+        "jira_get_issue,jira_search"
+      ]
     }
   }
 }
