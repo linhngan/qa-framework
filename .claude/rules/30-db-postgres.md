@@ -31,6 +31,7 @@ Never treat one layer as proof of another.
 - Do: read-only `SELECT` through `execute_sql`, and the `list_schemas`, `list_objects` and `get_object_details` tools, limited to:
   - identity: `current_user`, `session_user`, `current_database()`, `now()`;
   - catalog metadata: schema and table names, filtered to the approved tables;
+  - structure of the approved tables: column names and types, nullability, defaults, and primary key, foreign key, unique and check constraints (Week 3 T02, [database map](../../vault/wiki/01-framework/db-map.md)); never column values;
   - aggregate counts with a timestamp, for example `SELECT count(*) AS user_count, now() AS counted_at FROM <schema>.users;`;
   - role attributes, memberships, ownership and effective grants (DB5).
 - Approved tables (DB5 matrix): blog `articles`, `categories`, `comments`; store `products`, `product_variants`, `coupons`, `carts`, `cart_items`, `orders`, `order_items`, `payments`; and `users`. Schema: not stated in the matrix. Confirm it from the catalog, never by guessing.
