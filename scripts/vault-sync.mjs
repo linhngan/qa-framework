@@ -120,6 +120,8 @@ const MARK_START = '<!-- generated:start -->';
 const MARK_END = '<!-- generated:end -->';
 const MANAGED = '<!-- Managed by scripts/vault-sync.mjs --write. Edits between these markers are replaced. -->';
 const HOOKS = new Set(['beforeEach', 'afterEach', 'beforeAll', 'afterAll']);
+// The only module besides @playwright/test that a spec may import `test` from (Week 3 T06 auth fixtures).
+const FIXTURES_MODULE = 'tests/support/fixtures.ts';
 
 class UsageError extends Error {}
 
@@ -276,20 +278,22 @@ function analyze(ts, specRel, text) {
       if (clause?.name) names.push(clause.name.text);
       const bindings = clause?.namedBindings;
       if (bindings && ts.isNamespaceImport(bindings)) names.push(`* as ${bindings.name.text}`);
+      let target = null;
+      if (from.startsWith('.')) {
+        target = path.posix.normalize(path.posix.join(path.posix.dirname(specRel), from));
+        if (!path.posix.extname(target)) target += '.ts';
+      }
       if (bindings && ts.isNamedImports(bindings)) {
         for (const el of bindings.elements) names.push(el.name.text);
+        // `test` may come from Playwright itself or from the one reviewed fixtures module (Week 3 T06).
         if (
-          from === '@playwright/test' &&
+          (from === '@playwright/test' || target === FIXTURES_MODULE) &&
           bindings.elements.some((el) => (el.propertyName ?? el.name).text === 'test')
         ) {
           testImported = true;
         }
       }
-      if (from.startsWith('.')) {
-        let target = path.posix.normalize(path.posix.join(path.posix.dirname(specRel), from));
-        if (!path.posix.extname(target)) target += '.ts';
-        if (target.startsWith('pages/')) pageObjects.push({ target, names: names.sort() });
-      }
+      if (target?.startsWith('pages/')) pageObjects.push({ target, names: names.sort() });
       continue;
     }
     if (ts.isExpressionStatement(st) && ts.isCallExpression(st.expression)) {
@@ -328,7 +332,12 @@ function analyze(ts, specRel, text) {
     }
   }
 
-  if (!testImported) problems.push({ line: 1, message: 'unsupported: test is not imported from @playwright/test' });
+  if (!testImported) {
+    problems.push({
+      line: 1,
+      message: `unsupported: test is not imported from @playwright/test or ${FIXTURES_MODULE}`,
+    });
+  }
   for (const title of [...describes, ...titles]) {
     if (title.includes('<!--') || title.includes('-->')) {
       problems.push({ line: 1, message: 'unsupported title: contains an HTML comment marker' });

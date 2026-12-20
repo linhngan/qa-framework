@@ -348,6 +348,16 @@ describe('generator: unsupported syntax fails honestly and creates no note', () 
       "import { test as base } from '@playwright/test';\nconst test = base.extend({});\ntest.describe('A', () => {\n  test('a', async () => {});\n});\n",
       'test is redefined',
     ],
+    [
+      'test imported from an unreviewed local module',
+      "import { test } from '../support/other';\ntest.describe('A', () => {\n  test('a', async () => {});\n});\n",
+      'test is not imported from @playwright/test or tests/support/fixtures.ts',
+    ],
+    [
+      'test imported from a fixtures file in the wrong folder',
+      "import { test } from './fixtures';\ntest.describe('A', () => {\n  test('a', async () => {});\n});\n",
+      'test is not imported from @playwright/test or tests/support/fixtures.ts',
+    ],
     ['no tests', `${head}test.describe('A', () => {});\n`, 'no tests found'],
     ['parse error', `${head}test.describe('A', () => {\n  test('a', async () => {\n});\n`, 'parse error'],
   ];
@@ -369,6 +379,19 @@ describe('generator: unsupported syntax fails honestly and creates no note', () 
     assertExit(result, 1);
     assert.ok(existsSync(abs(HOME_NOTE)));
     assert.match(result.stdout, /5 spec\(s\), 0 ok, 4 written, 1 problem\(s\)/);
+  });
+});
+
+describe('generator: the reviewed fixtures module (Week 3 T06)', () => {
+  it('accepts test imported from tests/support/fixtures.ts and records the spec', () => {
+    put(
+      'tests/blog/fx.spec.ts',
+      "import { test, expect } from '../support/fixtures';\ntest.describe('Fx', () => {\n  test('a', async ({ authedPage }) => {\n    await expect(authedPage).toHaveURL(/x/);\n  });\n});\n",
+    );
+    const write = run(['--write', '--files', 'tests/blog/fx.spec.ts']);
+    assertExit(write, 0);
+    assert.ok(read('vault/tests/blog/fx.md').toString('utf8').includes('  - Fx › a'));
+    assertExit(run(['--check', '--files', 'tests/blog/fx.spec.ts']), 0);
   });
 });
 
