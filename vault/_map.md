@@ -54,6 +54,7 @@ One note per spec in `tests/`. The block between the `generated` markers is rewr
 | [Article write API](tests/blog/api/articles-write.md) | [articles-write.spec.ts](../tests/blog/api/articles-write.spec.ts) |
 | [Draft visibility API](tests/blog/api/drafts.md) | [drafts.spec.ts](../tests/blog/api/drafts.spec.ts) |
 | [Comments API](tests/blog/api/comments.md) | [comments.spec.ts](../tests/blog/api/comments.spec.ts) |
+| [Role browser sessions](tests/blog/role-sessions.md) | [role-sessions.spec.ts](../tests/blog/role-sessions.spec.ts) |
 
 ## Page Objects
 - [BasePage](../pages/BasePage.ts): the parent of every Page Object (`banner`)
