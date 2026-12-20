@@ -1,9 +1,9 @@
 # Database checks (postgres MCP)
 
-DRAFT, Week 3 T01. Partly verified: the first reviewed read-only requests ran on 2026-12-18 UTC (DB8). Items marked UNVERIFIED are assumptions until a reviewed run records them. ⚠️ marks a mistake that our current checks would not catch. Extends D7 in .claude/rules/20-data-management.md; G1–G8 in .claude/rules/01-guardrails.md still apply.
+DRAFT, Week 3 T01; DB9 added in Week 3 T07 (2026-12-20). Partly verified: the first reviewed read-only requests ran on 2026-12-18 UTC (DB8). Items marked UNVERIFIED are assumptions until a reviewed run records them. ⚠️ marks a mistake that our current checks would not catch. Extends D7 in .claude/rules/20-data-management.md; G1–G8 in .claude/rules/01-guardrails.md still apply.
 
 ## DB1. Connection and credentials
-- Do: use only the `postgres` server in `.mcp.json`: `uvx --env-file ${CLAUDE_PROJECT_DIR:-.}/.env --python 3.12 --with mcp~=1.0 --overrides ${CLAUDE_PROJECT_DIR:-.}/uv-overrides.txt postgres-mcp --access-mode=restricted`.
+- Do: use only the `postgres` server in `.mcp.json`, or the two read-only `psql` scripts in DB9. The server: `uvx --env-file ${CLAUDE_PROJECT_DIR:-.}/.env --python 3.12 --with mcp~=1.0 --overrides ${CLAUDE_PROJECT_DIR:-.}/uv-overrides.txt postgres-mcp --access-mode=restricted`.
 - The connector reads `DATABASE_URI` itself from the environment that uv loads from `.env`. `.mcp.json` has no `env` block for this server and no URI, host, user or password, and never gets one. Every other variable in `.env` also reaches the connector process.
 - Never read or print `.env`, `DATABASE_URI` or any part of it (G5). Record connection errors redacted.
 - The server stays off until a person approves it in Claude Code (project MCP approval, stored in the untracked `.claude/settings.local.json`). Never pre-approve it by editing settings, and never set `enableAllProjectMcpServers`.
@@ -33,9 +33,11 @@ Never treat one layer as proof of another.
   - catalog metadata: schema and table names, filtered to the approved tables;
   - structure of the approved tables: column names and types, nullability, defaults, and primary key, foreign key, unique and check constraints (Week 3 T02, [database map](../../vault/wiki/01-framework/db-map.md)); never column values;
   - aggregate counts with a timestamp, for example `SELECT count(*) AS user_count, now() AS counted_at FROM <schema>.users;`;
-  - role attributes, memberships, ownership and effective grants (DB5).
+  - role attributes, memberships, ownership and effective grants (DB5);
+  - in the DB9 scripts only: orphan counts per foreign key (`count(*)` with `NOT EXISTS` on the parent `id`) and article counts per `status`;
+  - in the DB9 scripts only, for the store facts (TC-SDB-002), by the mapping in the [starting data](../../vault/sources/database/starting-data.md#how-a-fact-finds-its-row): `products.price_cents`, `product_variants.stock`, and `coupons.kind`, `value`, `min_subtotal_cents`, `active` and `expires_at`. `products.name`, `product_variants.label` and `coupons.code` are used only in `WHERE` to find the row, never returned. Non-personal store values; columns approved 2026-12-20, mapping approved 2026-12-21 by the person (not confirmed by the mentor).
 - Approved tables (DB5 matrix): blog `articles`, `categories`, `comments`; store `products`, `product_variants`, `coupons`, `carts`, `cart_items`, `orders`, `order_items`, `payments`; and `users`. Schema: not stated in the matrix. Confirm it from the catalog, never by guessing.
-- Record a count with its date and time only. Never assert it against a fixed or historical number.
+- Record a count with its date and time. Never fail a check on a count: compare it only with the approved starting data (DB9) and record a difference as drift.
 - Check: review every query before it runs.
 
 ## DB4. Forbidden
@@ -70,12 +72,12 @@ Never treat one layer as proof of another.
   | Blog tables `articles`, `categories`, `comments` | SELECT, INSERT, UPDATE, DELETE | TRUNCATE |
   | Store tables `products`, `product_variants`, `coupons`, `carts`, `cart_items`, `orders`, `order_items`, `payments` | SELECT, INSERT, UPDATE, DELETE | TRUNCATE |
   | `users` | SELECT, INSERT | UPDATE, DELETE, TRUNCATE |
-  | Sequences (ID counters) | usable: USAGE (reading not yet confirmed) | — |
-  | Table structure | nothing: owns no table, schema or database; no CREATE on the schema (reading not yet confirmed) | ALTER, DROP, CREATE |
+  | Sequences (ID counters) | usable: USAGE (reading confirmed 2026-12-21) | — |
+  | Table structure | nothing: owns no table, schema or database; no CREATE on the schema (reading confirmed 2026-12-21) | ALTER, DROP, CREATE |
   | Logins and roles | nothing | CREATEROLE |
   | Superuser | nothing | SUPERUSER |
 
-- Two readings await confirmation by the person (the observed rights on 2026-12-18 fit both): "usable" sequences as USAGE, and "table structure: nothing" as owning nothing with no CREATE on the schema (in PostgreSQL only an owner can ALTER or DROP).
+- Two readings, confirmed by the person on 2026-12-21 (the observed rights on 2026-12-18 and 2026-12-21 fit both; not confirmed by the mentor): "usable" sequences as USAGE, and "table structure: nothing" as owning nothing with no CREATE on the schema (in PostgreSQL only an owner can ALTER or DROP).
 - Not stated in the matrix (record as observed, never as a mismatch): schema name, CREATEDB, REPLICATION, BYPASSRLS, connection limit, REFERENCES, TRIGGER, sequence SELECT/UPDATE, database TEMP.
 - ⚠️ The role is expected to hold INSERT, UPDATE and DELETE. The database will not stop a write by Claude; only restricted mode (DB2) and review (DB4, DB6) do.
 - Check: review of the audit table.
@@ -120,5 +122,20 @@ Never treat one layer as proof of another.
   - Row-level security can hide rows from counts.
   - Restricted mode adds its own refusals (DB2). Record which layer refused a read: the connector (validation error), PostgreSQL (permission error) or the client (timeout).
   - One run, one point in time: grants can change without notice.
-- Repeatable scripts for these checks belong to Task 7. This rule records one-off reviewed results only.
+- Repeatable scripts for these checks: DB9. This section records one-off reviewed results only.
 - Check: review. Each result needs a date and a source.
+
+## DB9. Read-only check scripts (Week 3 T07)
+- Scripts: `scripts/verify-student-fence.sh` (the DB5 matrix by grants) and `scripts/seed-integrity.sh` (counts, article status, orphans and store facts against [starting data](../../vault/sources/database/starting-data.md)), with shared helpers in `scripts/db-lib.sh`. Run with `bash scripts/<name>.sh` from the project root. They need `psql` and Bash 3.2 or later. Approved by the person on 2026-12-20 (option A and this rule change). Every run still needs approval (DB6).
+- Connection: `STUDENT_DATABASE_URL` from the environment, or else only that key from `.env` (quotes and Windows CR removed). The script splits it into `PGHOST`, `PGPORT`, `PGUSER`, `PGPASSWORD`, `PGDATABASE` and `PGSSLMODE`, clears other inherited `PG*` variables, and never passes the URL on a command line or prints it or any part of it. Supported: `postgresql://` or `postgres://`, one host, optional port and database, and the options `sslmode`, `connect_timeout` and `application_name`; anything else stops with a configuration error.
+- Session: `default_transaction_read_only=on`, `statement_timeout=30000` (30 s), `connect_timeout` 10 s unless the URL sets it, `psql -X -w` (no startup file, never a password prompt), `ON_ERROR_STOP`, and each query batch in `BEGIN READ ONLY … ROLLBACK`.
+- Queries: catalog, `has_*_privilege`, `pg_has_role` and `count(*)` only (DB3). No `SELECT *`, no personal column, no write, DDL, denial probe, role change or reset.
+- Expected values: the fence script uses the DB5 matrix; the seed script reads only the `seed-facts` block in the starting-data note and holds no value of its own. A `drift` count that differs is reported as DIFF with the time and never fails. A `fixed` store fact that differs fails as `data-mismatch` (shared tables: reported with the time, never repaired). A fact rule that finds no row or several rows fails as `identity-not-found`: the mapping is then wrong for this database.
+- Output: tab-separated lines `PASS`, `FAIL`, `DIFF`, `UNVERIFIED`, `RECORD`, `ERROR`, then `SUMMARY`. psql's own error text is never printed (it can name the host and user); a short reason is shown instead. The role name is not printed.
+- Exit codes: 0 all required checks pass; 1 permission or data mismatch; 2 connection failure; 3 SQL error or unreadable response; 4 configuration error (no `psql`, no URL, unreadable URL, bad facts block); 5 a required check is unverified. 2, 3 and 4 stop the run; 1 wins over 5.
+- The two DB5 readings (sequence USAGE, TC-DB-038; no CREATE on the schema, part of TC-DB-035) were confirmed on 2026-12-21, so these checks report PASS or FAIL. Setting `READING_*_CONFIRMED=no` in the fence script turns them back into UNVERIFIED. Either script can exit 0.
+- Offline proof: `safety-tests/db-scripts.test.mjs` (part of `npm run test:safety`) runs the scripts with a fake `psql`, a clean environment and fake connection values: configuration, URL, connection, SQL, permission and unreadable-response errors, read-only SQL, the store-fact mapping (match, mismatch, no match, several matches), and the absence of connection values from the output.
+- ⚠️ `PGPASSWORD` is in the psql process environment. On macOS another user cannot read it, but the same user's processes can (`ps -E`). A command line would be readable by every user, which is why it is not used.
+- ⚠️ Nothing checks the `.sh` files for lint or formatting, and the pre-commit secret scan does not recognize a `postgresql://` URI (DB1).
+- ⚠️ The scripts have not run against the real database: the SQL is checked only by review and the fake `psql`. A syntax error would show as exit 3 on the first approved run.
+- Check: review; `npm run test:safety`.

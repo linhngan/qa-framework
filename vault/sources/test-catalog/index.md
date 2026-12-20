@@ -7,6 +7,7 @@ A catalog entry is a definition only. It does not mean a test exists or has run:
 ## Files
 - [Blog API cases](blog-api.md): request-level cases (`/api/*`).
 - [Blog browser cases](blog-ui.md): browser cases, including the five Week 2 tests.
+- [Database cases](database.md): read-only permission and starting-data checks (Week 3 T07).
 
 ## Sources
 | Source | Where | Date | Notes |
@@ -28,9 +29,9 @@ A catalog entry is a definition only. It does not mean a test exists or has run:
 - **Priority (proposed, Q12):** P1 = security, privacy, or a break that blocks login. P2 = core behaviour. P3 = resilience. The seed marks every case Medium.
 
 ## IDs
-- Format: `TC-` + uppercase family + `-` + digits, at most one lowercase suffix (`^TC-[A-Z]+-\d+[a-z]?$`). Families used here: TC-API and TC-UI. No incompatible older IDs were found in the seed (checked 2026-12-20).
+- Format: `TC-` + uppercase family + `-` + digits, at most one lowercase suffix (`^TC-[A-Z]+-\d+[a-z]?$`). Families used here: TC-API, TC-UI, TC-DB and TC-SDB. No incompatible older IDs were found in the seed (checked 2026-12-20).
 - Existing seed IDs are reused with their seed meaning and never renumbered. An ID that appears only in a task's acceptance-criteria range (for example "TC-API-026..032") is reused with the meaning of the bullet it sits in. Where a range holds several IDs, the mapping to individual bullets is inferred from bullet order and is marked in the case (Q7).
-- New IDs allocated 2026-12-20, after the highest ID in each family in the seed: TC-API-073 to TC-API-076, TC-UI-063 and TC-UI-064; TC-API-077 on 2026-12-20 (Week 3 T05). Next free: **TC-API-078**, **TC-UI-065**.
+- New IDs allocated 2026-12-20, after the highest ID in each family in the seed: TC-API-073 to TC-API-076, TC-UI-063 and TC-UI-064; TC-API-077 on 2026-12-20 (Week 3 T05). TC-DB-032 to TC-DB-038 on 2026-12-20 (Week 3 T07, [database cases](database.md#ids)). Next free: **TC-API-078**, **TC-UI-065**, **TC-DB-039**, **TC-SDB-023**.
 - Known ID conflicts in the seed (flagged, not renumbered):
   - **C1.** SCRUM-18's acceptance criteria name "Categories (TC-API-040..043)" and "Comments (TC-API-050..054)", but subtasks SCRUM-143 to SCRUM-146 define TC-API-040 to TC-API-043 as comment cases. This catalog keeps the subtask definitions. TC-API-050 to TC-API-054 are left unused because their meaning is ambiguous (Q7).
   - **C2.** TC-API-070, TC-API-071 and TC-API-072 are defined as subtasks but missing from their parent tasks' `tc` lists.
@@ -52,6 +53,7 @@ Required Blog behaviour for Week 3–4. "Implementation" is about this repo only
 | Delay | SCRUM-16 AC4, SCRUM-145 (seed); OpenAPI `?delay` "ms, capped" | TC-API-033, TC-API-042 | TC-API-033, 042 Covered for the lower bound: passed 2026-12-20 ([evidence](../../../evidence/week3-checks.md#api-checks-week-3-t05)) | Cap value undocumented (Q4): cap half cannot be asserted | — | Q4 |
 | Privacy of the users payload | SCRUM-151 (seed); DB map `users.password_hash` | TC-API-063 | TC-API-063 Covered for the profile half: passed 2026-12-20 ([evidence](../../../evidence/week3-checks.md#api-checks-week-3-t05)) | — | List half: admin (Q8) | Profile half can run first |
 | Role-based navigation (browser) | SCRUM-109, SCRUM-110 (seed 2026-09-16) | TC-UI-003, TC-UI-004 | None | — | — | Week 4; verify the `nav-*` test IDs first (P9) |
+| Database permissions and starting data (read-only) | Rule 30 DB5 matrix (mentor, 2026-12-19); [starting data](../database/starting-data.md) (course seed files, 2026-12-20); seed 2026-09-16 | TC-DB-001, TC-DB-002, TC-SDB-001, TC-SDB-002, TC-SDB-003, TC-SDB-020, TC-SDB-021, TC-DB-032 to TC-DB-038 | Scripts written (`scripts/verify-student-fence.sh`, `scripts/seed-integrity.sh`); checked offline only; not run against the database | DB5 readings confirmed by the person 2026-12-21; store-fact mapping approved by the person, not the mentor (Q16); the SCRUM-21 fence range is undefined (Q17) | A run needs approval (DB6) and `STUDENT_DATABASE_URL` in the environment or .env (not checked) | Approved run; then the mentor's answers |
 | Week 2 browser tests | Week 2 tasks | TC-UI-001, TC-UI-024, TC-UI-030, TC-UI-064 | Covered: 5 passed 2026-10-26 | — | — | Titles get IDs only in an approved rename task |
 
 ### Planned count
@@ -71,8 +73,9 @@ Required Blog behaviour for Week 3–4. "Implementation" is about this repo only
 |---|---|---|
 | The `AUTHOR` account exists | tests/support/users.ts, course-designated in CLAUDE.md | Yes |
 | At least one published article and one category exist | Passing browser tests, 2026-10-26 (observed) | Only as "at least one" (P8); not a fixed baseline |
-| Seeded draft "article 7" owned by Leo; users = 4, categories = 4, articles = 7 | Seed TC-DB-001 (reference snapshot 2026-09-16) | **No.** Not approved as the dev baseline (Q9). Cases use test-owned drafts instead. |
-| User count 4 | Database read 2026-12-18 ([rule 30](../../../.claude/rules/30-db-postgres.md), DB8) | **No.** An observation, never an expected value. |
+| Table counts at seed time (users 4, categories 4, articles 7 with 6 published and 1 draft, comments 4, and the store tables) | [Starting data](../database/starting-data.md): course seed files `db/seed.sql`, `db/seed-store.sql`, as given in the Task 07 text (2026-12-20) | **Yes, as drift values** for the database checks: a difference is recorded, never a failure. Not an exact count for application tests (P8). |
+| Seeded draft "article 7" owned by Leo | Seed TC-DB-001 (reference snapshot 2026-09-16) | **No.** Not in the starting data; not approved as the dev baseline (Q9). Cases use test-owned drafts instead. |
+| User count 4 | Database read 2026-12-18 ([rule 30](../../../.claude/rules/30-db-postgres.md), DB8) | **No.** An observation, never an expected value; the expected value comes from the starting data. |
 | Admin and second-author accounts | None. CLAUDE.md allows only `AUTHOR`. | **Missing (Q8).** Adding one needs a course source and approval, and changes to tests/support/users.ts (SHARED) and CLAUDE.md (CRITICAL). |
 | Seeded commenters | None | **Missing (Q9).** Blocks TC-API-040. |
 
@@ -94,6 +97,8 @@ Required Blog behaviour for Week 3–4. "Implementation" is about this repo only
 | Q13 | SCRUM-15 open questions 1–6 ([SCRUM-15](../jira/SCRUM-15.md#open-questions)) carry over. Observed 2026-12-19 for question 4: the cookie is named `qa_session` (recorded, not asserted; TC-API-015 checks attributes). | TC-API-010–015 |
 | Q14 | Re-read SCRUM-16, 17 and 18 from Jira (read-only, with approval) to confirm the seed text? | Seed-sourced cases |
 | Q15 | TC-UI-064 was allocated to the existing categories test, which no seed ID matched. Confirm. | TC-UI-064 |
+| Q16 | **Partly answered 2026-12-21:** the person approved a mapping ([starting data](../database/starting-data.md#how-a-fact-finds-its-row)), including the readings that the sold-out list is complete and that unexpired coupons are usable. Still open for the mentor: confirm that mapping, and the seed files' version or date. Original question: store facts in the starting data: is a product named by `slug`, `sku` or `name`; is "sold out" `stock = 0` (hoodie XL: the variant labelled `XL`; water bottle: every variant); is "expired" `expires_at` before now; and what are each coupon's `kind`, `value`, `min_subtotal_cents` and `active`? Is a changed fixed fact a failure or a recorded difference? What version or date are the seed files? | TC-SDB-002 |
+| Q17 | Which twelve checks does SCRUM-21's "verify-student-fence.sh 12/12 (TC-DB-020..028)" mean? | TC-DB-032 to TC-DB-038, TC-SDB-020, TC-SDB-021 |
 
 ## Format check
 A one-off local check, not a permanent tool. Rerun it after editing this catalog and record the result here.
@@ -103,7 +108,7 @@ node -e '
 const fs=require("fs"),dir="vault/sources/test-catalog/";
 const seed=JSON.stringify(require("./jira-seed/jira-seed.json"));
 const ok=/^TC-[A-Z]+-\d+[a-z]?$/, seen={}, errs=[];
-for (const f of ["blog-api.md","blog-ui.md"]) for (const l of fs.readFileSync(dir+f,"utf8").split("\n")) {
+for (const f of ["blog-api.md","blog-ui.md","database.md"]) for (const l of fs.readFileSync(dir+f,"utf8").split("\n")) {
   const m=l.match(/^\|\s*([^|]*?)\s*\|/); if(!m||!/TC-/.test(m[1])) continue;
   const id=m[1].replace(/^\*\*(.*)\*\*$/,"$1");
   if(!ok.test(id)) errs.push(f+": bad first cell "+m[1]);
@@ -111,12 +116,14 @@ for (const f of ["blog-api.md","blog-ui.md"]) for (const l of fs.readFileSync(di
 }
 for (const [id,fs_] of Object.entries(seen)) if(fs_.length>1) errs.push("defined twice: "+id);
 const idx=fs.readFileSync(dir+"index.md","utf8").replace(/^const illus.*$/m,"");
-for (const id of new Set(idx.match(/TC-(API|UI)-\d+/g))) if(!seen[id] && !/^TC-(API-0(5[0-4]|6[124]|78)|UI-0(02|65))$/.test(id)) errs.push("index references undefined "+id);
+for (const id of new Set(idx.match(/TC-(API|UI|DB|SDB)-\d+/g))) if(!seen[id] && !/^TC-(API-0(5[0-4]|6[124]|78)|UI-0(02|65)|DB-0(2[0-8]|39)|SDB-023)$/.test(id)) errs.push("index references undefined "+id);
 const illus=new RegExp("TC-API-1"+"23|\\bN[1-6]\\b"); // split so this line does not match itself
-for (const f of ["index.md","blog-api.md","blog-ui.md"]) if(illus.test(fs.readFileSync(dir+f,"utf8").replace(/^const illus.*$/m,""))) errs.push(f+": illustrative ID or temporary label present");
+for (const f of ["index.md","blog-api.md","blog-ui.md","database.md"]) if(illus.test(fs.readFileSync(dir+f,"utf8").replace(/^const illus.*$/m,""))) errs.push(f+": illustrative ID or temporary label present");
 console.log(Object.keys(seen).length+" definitions; "+(errs.length?errs.join("\n"):"0 problems"));'
 ```
 
-The exceptions in the index check are the IDs this file names without defining: TC-API-050 to 054 (C1), the deferred TC-API-061, 062, 064 and TC-UI-002, and the next free IDs TC-API-078 and TC-UI-065.
+The exceptions in the index check are the IDs this file names without defining: TC-API-050 to 054 (C1), TC-DB-020 to 028 (quoted in Q17), the deferred TC-API-061, 062, 064 and TC-UI-002, and the next free IDs TC-API-078, TC-UI-065, TC-DB-039 and TC-SDB-023.
 
-Last result (2026-12-19 18:10 UTC, 2026-12-20 local, after adding the live sample and completing the baseline map): `41 definitions; 0 problems` (33 TC-API, 8 TC-UI). Every definition appears in a baseline-map row. First run 17:47 UTC: same result. A separate check found that each reused ID exists in the seed and none of the six new IDs does. On a scratch copy with an added backticked row and the illustrative ID, the check reported both. `npm run vault:validate`: 0 errors, 0 warnings.
+Latest result (2026-12-20, Week 3 T07, after adding [database cases](database.md) and extending the check to them and to the TC-DB and TC-SDB families): `56 definitions; 0 problems`. Of the 14 database definitions, the 7 reused IDs exist in the seed and the 7 new ones (TC-DB-032 to 038) do not.
+
+Earlier result (2026-12-19 18:10 UTC, 2026-12-20 local, after adding the live sample and completing the baseline map): `41 definitions; 0 problems` (33 TC-API, 8 TC-UI). Every definition appears in a baseline-map row. First run 17:47 UTC: same result. A separate check found that each reused ID exists in the seed and none of the six new IDs does. On a scratch copy with an added backticked row and the illustrative ID, the check reported both. `npm run vault:validate`: 0 errors, 0 warnings.
