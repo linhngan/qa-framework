@@ -202,3 +202,73 @@ The fixture's login requests are setup, not test cases, and are not counted abov
 2. **Q11:** whether logout should end the token. Observed 2026-12-20 (API): a logged-out context's token still returned 200.
 3. **TC-UI-064** still signs in through the login page instead of the fixture (not changed).
 4. **Not committed:** the spec-note tool change is CRITICAL and needs its own commit (G8), before the T06 commit.
+
+## Permissions and starting data (Week 3 T07)
+
+Read-only database checks against the shared course database (`codemify_sandbox`), run with the person's approval on 2026-12-20 UTC (2026-12-21 local, UTC+7). Committed in `d67efb2`. Nothing was written, changed or reset.
+
+### What was built
+- [`scripts/verify-student-fence.sh`](../scripts/verify-student-fence.sh): the role's rights against the DB5 matrix. Grants-only: catalog and `has_*_privilege` / `pg_has_role`, no operation attempted.
+- [`scripts/seed-integrity.sh`](../scripts/seed-integrity.sh): counts, article status, orphaned links and store facts against the [starting data](../vault/sources/database/starting-data.md). Expected values come only from that note's `seed-facts` block (14 `drift` counts, 19 `fixed` facts).
+- [`scripts/db-lib.sh`](../scripts/db-lib.sh): connection (option A), read-only session settings, output and exit codes. Rules: [rule 30](../.claude/rules/30-db-postgres.md), DB3 and DB9. Cases: [database cases](../vault/sources/test-catalog/database.md).
+- Offline proof: `safety-tests/db-scripts.test.mjs`, 52 tests with a fake `psql`, part of `npm run test:safety` (352 of 352 passed before the commit).
+
+### Target and commands
+- Connection: `STUDENT_DATABASE_URL`, read by the script from `.env` (value not shown; the output says only "from .env"). Claude did not open `.env`.
+- Session: `default_transaction_read_only=on`, `statement_timeout=30000`, `BEGIN READ ONLY … ROLLBACK`.
+- Commands, from the project root: `bash scripts/verify-student-fence.sh` and `bash scripts/seed-integrity.sh`. Bash 3.2.57, `psql` 18.6.
+
+### Results
+| Run (UTC) | Script | Exit | PASS | FAIL | DIFF | UNVERIFIED | RECORD |
+|---|---|---|---|---|---|---|---|
+| 2026-12-20 17:09:00 | fence | 5 | 78 | 0 | 0 | 13 | 8 |
+| 2026-12-20 17:09:10 (counted 17:09:15) | seed | 1 | 38 | 1 | 6 | 0 | 8 |
+| 2026-12-20 17:17:41 (counted 17:17:47) | seed, after the key rename | **0** | 39 | 0 | 6 | 0 | 8 |
+| 2026-12-20 17:26:13 | fence, after the readings were confirmed | **0** | 91 | 0 | 0 | 0 | 8 |
+
+- First fence run: the 13 UNVERIFIED lines were the two DB5 readings, not yet confirmed (schema `public` CREATE, and USAGE on the 12 sequences). The observed values fit both readings. The person confirmed them on 2026-12-21; the rerun judged them and all passed.
+- First seed run: the one FAIL was `price.stickers`, `identity-not-found` (0 products matched). It was a mapping defect, not a data mismatch: the word rule does not match a plural against "Sticker". See [Corrections](#corrections-t07).
+
+### Permission matrix (fence, 17:26 UTC, grants-only)
+| Matrix item | Case | Expected | Observed |
+|---|---|---|---|
+| Elevated attributes | TC-DB-033 | SUPERUSER and CREATEROLE false | both false |
+| Group | TC-DB-034 | member of `qa_student` | member, rights inherited |
+| Ownership | TC-DB-035 | owns 0 tables, 0 schemas, 0 databases | 0, 0, 0 |
+| Schema DDL | TC-DB-035 | no CREATE on `public` | false |
+| Blog tables (3) | TC-DB-036 | SELECT, INSERT, UPDATE, DELETE; no TRUNCATE | as expected |
+| `users` | TC-DB-037 | SELECT, INSERT; no UPDATE, DELETE, TRUNCATE | as expected (INSERT granted, as the issued group allows) |
+| Store tables (8) | TC-SDB-020, TC-SDB-021 | SELECT, INSERT, UPDATE, DELETE; no TRUNCATE | as expected |
+| Sequences (12) | TC-DB-038 | USAGE | true on all 12 |
+| Guided extra check: ALTER or DROP through ownership | TC-DB-032 | false on all 12 tables | false on all 12 |
+
+Recorded, not in the matrix: database `codemify_sandbox`; `current_user` = `session_user`; CREATEDB, REPLICATION, BYPASSRLS false; schema `public` USAGE true; database CREATE false. The role name is not printed. These match the one-off DB8 reads of 2026-12-18.
+
+### Starting data (seed, 17:17:47 UTC)
+| Check | Case | Result |
+|---|---|---|
+| Blog counts: users 4, categories 4, articles 7, comments 4 | TC-DB-001 | PASS |
+| Articles: 6 published, 1 draft; other status 0 (recorded) | TC-DB-001 | PASS |
+| products 8, product_variants 14 | TC-SDB-001 | PASS |
+| coupons | TC-SDB-001 | DIFF: expected 3, observed 4 |
+| carts, cart_items, orders, order_items, payments | TC-SDB-001 | DIFF: expected 0 each; observed 6320, 4562, 3219, 3222, 2207 |
+| 12 foreign keys: no orphaned rows | TC-DB-002, TC-SDB-003 | PASS, 0 on all 12 |
+| 8 prices (tee 2500 … notebook 900) | TC-SDB-002 | PASS, all 8 |
+| Hoodie XL stock 0; every bottle variant at 0; no other variant sold out | TC-SDB-002 | PASS |
+| SAVE10 percent 10, usable; WELCOME5 fixed 500, minimum 2500, usable; EXPIRED10 expired | TC-SDB-002 | PASS |
+
+Recorded, not in the starting data: SAVE10 minimum 0 and active; WELCOME5 active; EXPIRED10 percent, value 10, minimum 0, active (its expiry date makes it expired).
+
+The 6 DIFF lines are shared-data drift, as the starting data allows: other users' cart and checkout activity since the seed, and one extra coupon. They were recorded with the time and not repaired. The same values appeared in the 17:09 run.
+
+### Corrections (T07)
+- `price.stickers` → `price.sticker` (2026-12-21, approved). An approved one-off lookup through the restricted MCP server, `SELECT name FROM public.products WHERE name ~* 'stick' ORDER BY name;`, returned one product, "Sticker Pack Vol. 1". The first attempt failed with a client-side `SSL SYSCALL error: Operation timed out` (as on 2026-12-18); the one retry succeeded. The rename and its reason are recorded in the starting data. The offline fixture was updated to the new word; no assertion was loosened.
+- Defects found before any database run, by the offline tests and a fake `psql`: an abort inside a command substitution would not have stopped the script; an awk pattern turned `soldout.others` into a product word. Both were fixed.
+
+### Open issues (T07)
+- The store-fact mapping and both DB5 readings were approved by the person, not by the mentor (Q16). The seed files' version or date is unknown.
+- TC-DB-020 to 028 (SCRUM-21's "12/12" range) are not defined; new IDs TC-DB-032 to 038 are used instead (Q17).
+- Shared data has drifted from the seed (coupons 4; thousands of cart and order rows). Counts are drift values, so this is recorded, not failed.
+- Not covered: write probes, DDL, resets and the data-changing cases (TC-DB-010 to 014, TC-SDB-010 to 014, TC-DB-029, TC-SDB-022), which are out of scope.
+- `PGPASSWORD` is in the `psql` process environment, readable by the same user's processes (DB9). Nothing lints the `.sh` files.
+- One point in time: grants and shared data can change without notice.
