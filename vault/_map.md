@@ -47,6 +47,13 @@ One note per spec in `tests/`. The block between the `generated` markers is rewr
 | [Article detail](tests/blog/article-detail.smoke.md) | [article-detail.smoke.spec.ts](../tests/blog/article-detail.smoke.spec.ts) |
 | [Blog category filter](tests/blog/category-filter.smoke.md) | [category-filter.smoke.spec.ts](../tests/blog/category-filter.smoke.spec.ts) |
 | [Categories](tests/blog/categories.smoke.md) | [categories.smoke.spec.ts](../tests/blog/categories.smoke.spec.ts) |
+| [Auth API](tests/blog/api/auth.md) | [auth.spec.ts](../tests/blog/api/auth.spec.ts) |
+| [API sessions](tests/blog/api/sessions.md) | [sessions.spec.ts](../tests/blog/api/sessions.spec.ts) |
+| [Users API](tests/blog/api/users.md) | [users.spec.ts](../tests/blog/api/users.spec.ts) |
+| [Article list API](tests/blog/api/articles-list.md) | [articles-list.spec.ts](../tests/blog/api/articles-list.spec.ts) |
+| [Article write API](tests/blog/api/articles-write.md) | [articles-write.spec.ts](../tests/blog/api/articles-write.spec.ts) |
+| [Draft visibility API](tests/blog/api/drafts.md) | [drafts.spec.ts](../tests/blog/api/drafts.spec.ts) |
+| [Comments API](tests/blog/api/comments.md) | [comments.spec.ts](../tests/blog/api/comments.spec.ts) |
 
 ## Page Objects
 - [BasePage](../pages/BasePage.ts): the parent of every Page Object (`banner`)
