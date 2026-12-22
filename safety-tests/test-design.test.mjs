@@ -2,6 +2,7 @@
 // run: they read the agent and command files and the saved contract snapshot.
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -86,5 +87,22 @@ describe('contract snapshot (rule 45, T7)', () => {
     const bytes = fs.readFileSync(file);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), /SHA-256 `([0-9a-f]{64})`/.exec(readme)?.[1]);
     assert.equal(bytes.length, Number(/Size (\d+) bytes/.exec(readme)?.[1]));
+  });
+
+  // .gitignore is CRITICAL (G8): this proves the line that keeps snapshots out of commits.
+  // `git check-ignore` reads the real .gitignore and works for files that do not exist.
+  const ignored = (rel) => {
+    const r = spawnSync('git', ['check-ignore', '--quiet', '--no-index', rel], { cwd: REPO });
+    assert.ok(r.status === 0 || r.status === 1, `git check-ignore failed for ${rel}: ${r.stderr}`);
+    return r.status === 0;
+  };
+
+  it('.gitignore keeps every snapshot JSON out of commits', () => {
+    assert.ok(ignored(SNAPSHOT), SNAPSHOT);
+    assert.ok(ignored('test-design/contract/openapi-dev-2099-01-01.json'), 'a future dated snapshot');
+  });
+
+  it('.gitignore still lets the contract README be committed', () => {
+    assert.ok(!ignored('test-design/contract/README.md'));
   });
 });

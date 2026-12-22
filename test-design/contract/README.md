@@ -11,6 +11,12 @@ A dated local copy of the dev API contract, for the read-only test designer (rul
 - Saved byte for byte as served; never edited by hand. A newer read is saved as a new dated file, not over this one.
 - **Not committed (decision 2026-12-23).** The served document's login example contains the course demo account's email and password, and CLAUDE.md forbids copying those values into other files. The JSON stays local and untracked; only this README is committed. To get it in another checkout, repeat the approved read below and compare the SHA-256.
 
+## Change note (2026-12-23)
+- Rule 45 T7 first said only to save the snapshot unchanged. At the commit review the snapshot was found to contain the course demo account's email and password in its login example.
+- The existing CLAUDE.md rule ("never copy its values into other files") decided it: the JSON stays local. T7 was tightened ("never commit a snapshot JSON"), not loosened, in commit 674c2ed.
+- `.gitignore` then gained `test-design/contract/*.json` (a CRITICAL file, its own commit), proven by `safety-tests/test-design.test.mjs`.
+- T7's ⚠️ line still says "no `.gitignore` entry"; that wording is out of date and is left for the next reviewed update of rule 45. The remaining gaps: `git add -f`, or a snapshot saved under another name or folder.
+
 ## Compared with the catalog's read
 The [test catalog](../../vault/sources/test-catalog/index.md) recorded a read of the same URL on 2026-12-19 17:13:57 UTC: OpenAPI 3.0.3, 1.0.0, 31 `/api/*` operations. This snapshot has the same version and the same `/api/*` operation count. The 2026-12-19 document was not stored, so the two cannot be compared line by line.
 
