@@ -29,6 +29,7 @@ All reads used `jira_get_issue` with limited fields, no comments and `update_his
 | `--read-only` | configured, seen in the running process; enforcement on a real write NOT TESTED |
 | `--jira-projects-filter SCRUM` | configured; `jira_search` can override it with its own `projects_filter`; effect on `jira_get_issue` NOT TESTED |
 | Login and access to SCRUM issues | proven by the 20:00 UTC read |
+| Credentials passed to the connector | `--env-file` loads the whole `.env`, so the connector also receives keys it does not need, such as the database URL (the same holds for `postgres`, rule 30 DB1). Recorded 2026-12-25; not separated |
 | Other routes (direct HTTP, other servers, other projects) | not tested, not attempted |
 
 ## Sample exercises (discussion only)

@@ -39,7 +39,7 @@ Parts: the agent `.claude/agents/test-designer.md`, the commands `/design-tests`
 - A newer read is a new file; a snapshot is never edited. Compare it with the catalog's recorded read and report differences as OPEN QUESTIONS.
 - Never commit a snapshot JSON: the served examples include the course demo account's values (CLAUDE.md, Teaching login). Commit only the README. Stage files by name.
 - Check: `shasum -a 256` against the README; `npm run test:safety` compares hash and size where the JSON exists and skips otherwise.
-- ⚠️ Nothing yet stops `git add .` from staging the JSON: no `.gitignore` entry (CRITICAL file, separate approval), and the pre-commit scan does not recognize these values.
+- `.gitignore` ignores `test-design/contract/*.json` since `3520038`, and `safety-tests/test-design.test.mjs` proves it with `git check-ignore`. ⚠️ The pre-commit scan does not recognize these values, so a copy saved under another path could still be staged.
 
 ## T8. Requirement inputs
 - Do: one short file per requirement in `test-design/inputs/`, listing exact source paths and sections (found through `vault/_map.md`), the chosen acceptance criterion and known unknowns. It links; it does not copy notes. Issue keys follow Task 3: course keys directly when they match; a key map only when numbers differ.

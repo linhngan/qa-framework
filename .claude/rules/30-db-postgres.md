@@ -137,5 +137,5 @@ Never treat one layer as proof of another.
 - Offline proof: `safety-tests/db-scripts.test.mjs` (part of `npm run test:safety`) runs the scripts with a fake `psql`, a clean environment and fake connection values: configuration, URL, connection, SQL, permission and unreadable-response errors, read-only SQL, the store-fact mapping (match, mismatch, no match, several matches), and the absence of connection values from the output.
 - ⚠️ `PGPASSWORD` is in the psql process environment. On macOS another user cannot read it, but the same user's processes can (`ps -E`). A command line would be readable by every user, which is why it is not used.
 - ⚠️ Nothing checks the `.sh` files for lint or formatting, and the pre-commit secret scan does not recognize a `postgresql://` URI (DB1).
-- ⚠️ The scripts have not run against the real database: the SQL is checked only by review and the fake `psql`. A syntax error would show as exit 3 on the first approved run.
+- The scripts ran against the shared database on 2026-12-20 with approval: fence 91 PASS and seed 39 PASS with 6 drift DIFF, both exit 0 ([evidence](../../evidence/week3-checks.md#permissions-and-starting-data-week-3-t07)). Otherwise the SQL is checked by review and the fake `psql`; each new run still needs approval (DB6).
 - Check: review; `npm run test:safety`.

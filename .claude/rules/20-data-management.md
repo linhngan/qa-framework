@@ -41,5 +41,5 @@ Rules D3–D5 apply once a test creates or changes data. No current test does.
 - Check: review of the transcript.
 
 ## D7. Database checks are read-only
-- Do: once database work is in scope, use read-only queries (SELECT) for verification only. The project has no database access yet.
-- Check: review every query added for database work; until then there is no database code to check.
+- Do: use read-only queries (SELECT) for verification only. Read-only database access exists since Week 3: the restricted `postgres` MCP server and the DB9 scripts, under [rule 30](30-db-postgres.md), which sets what may be read.
+- Check: review every query added for database work; the DB9 scripts are also checked offline by `npm run test:safety`.

@@ -1,6 +1,6 @@
 # Week 3 checks
 
-Only the API section exists so far. Other Week 3 checks are recorded in their own notes and rules (for example DB8 in `.claude/rules/30-db-postgres.md`).
+Sections: T05 API checks, T06 role sessions, T07 database scripts, T09 optional database tests and the final checks. Other Week 3 records are linked from [Final checks](#final-checks-week-3) (for example DB8 in `.claude/rules/30-db-postgres.md`).
 
 ## API checks (Week 3 T05)
 
@@ -144,7 +144,7 @@ What each required behaviour needs, against what the tests establish after the g
    - TC-API-040: Q9;
    - TC-API-011: lockout decision.
 3. **`npm test` now runs write specs without a prompt** (G4 gap in `.claude/settings.json`). Run API batches by explicit file and grep only.
-4. **Not yet updated:** the D6 rule text (the approval is recorded here only), and the catalog statuses and baseline map in `vault/sources/test-catalog/`. Each needs its own approved edit.
+4. **Not yet updated:** the D6 rule text (the approval is recorded here only), Each needs its own approved edit. The catalog statuses and baseline map in `vault/sources/test-catalog/` have since been updated (checked 2026-12-25).
 5. **Open questions:** Q1–Q7, Q10, Q11 and Q13 remain open.
 
 ## Authentication and role sessions (Week 3 T06)
@@ -278,7 +278,7 @@ The 6 DIFF lines are shared-data drift, as the starting data allows: other users
 Status 2026-12-25 16:33 UTC (23:33 local): **not built, nothing executed against a database.** The plan was reviewed; only the dependency step was applied. The write of `tests/support/db.ts` was rejected by the person, so the helper, the facts module, the spec, the offline lifecycle test and the lint override do not exist. Core T05–T07 results above are unchanged.
 
 ### What exists
-- `pg` 8.23.1 and `@types/pg` 8.23.1, exact dev dependencies (`npm view pg version` → 8.23.1; `npm install --save-dev --save-exact pg@8.23.1 @types/pg@8.23.1`). Uncommitted in `package.json` and `package-lock.json`.
+- `pg` 8.23.1 and `@types/pg` 8.23.1, exact dev dependencies (`npm view pg version` → 8.23.1; `npm install --save-dev --save-exact pg@8.23.1 @types/pg@8.23.1`). Committed in `c5b73cb` (`package.json`, `package-lock.json`).
 - Not created: `tests/support/db.ts` (`dbQuery`, `dbQueryOne`, `dbCount`, `dbClose`, `dbAvailable`, `requireDb`), `tests/support/seed-facts.ts` (`SEED_FACTS`; no such export existed before), `tests/db/db-integrity.spec.ts`, `safety/db-helper.test.ts`, the `eslint.config.mjs` override for `tests/support/db.ts`.
 
 ### Commands actually run
@@ -351,7 +351,7 @@ Counted once each; separate from the 371 framework safety tests, retries, browse
 
 | | Count |
 |---|---|
-| Planned (Week 2 browser 5, API 34, new browser 4) | **43**. The catalog's Planned count says 42 with 33 API cases; it predates TC-API-077 and is not yet corrected |
+| Planned (Week 2 browser 5, API 34, new browser 4) | **43** (the catalog Planned count was corrected from 42 on 2026-12-25) |
 | Implemented and discovered | 34 (28 API, 5 Week 2 browser, TC-UI-063) |
 | Passed in the final run | 33 |
 | Failed | 1 (TC-API-070, product) |
@@ -388,5 +388,5 @@ Case-level detail: [coverage map](#coverage-map-required-blog-api-behaviour--sou
 1. TC-API-070 product failure: defect report (a Jira write, separate approval) and Q5.
 2. Blocked by identities or data: Q8 (admin, second author), Q9 (seeded comments), the TC-API-011 lockout decision.
 3. Open source questions: Q1–Q7, Q10, Q11, Q13; store Q18–Q21; database Q16, Q17.
-4. Records not yet corrected (each needs its own approved edit): the catalog Planned count (33/42 → 34/43); TC-API-070 marked Gap in `blog-api.md` although a test exists and fails; the TC-SDB rows still "not run"; this file's opening line and T05 open issue 4; the T09 note that `pg` is uncommitted (it is in `c5b73cb`); rule 30 DB9 and rule 45 T7 out-of-date lines.
+4. Records corrected 2026-12-25 after the self-review: the catalog Planned count (34 API, 43 in total); TC-API-070 status Failing (new legend term); the TC-DB and TC-SDB rows and the database baseline row (passed 2026-12-20); this file's opening line, T05 open issue 4 and the T09 `pg` line; rule 30 DB9, rule 45 T7 and rule 20 D7; the Jira note now records that `--env-file` passes the whole `.env`. Still open, each needing its own approved change: the CLAUDE.md scope and rule table, the guard and G8 lists for the Week 3 safety files, `npm test` on the allow list, the unused `pg` dependency, separate env files per connector, the machine name in changelog lines.
 5. `npm test` runs write specs without a prompt (G4 gap); runs are made by explicit file lists.
