@@ -1,0 +1,3 @@
+# postgres-mcp 0.3.0 pins pglast==7.2.0, which PyPI no longer serves.
+# Remove this file (and the --overrides arguments in .mcp.json) once a fixed connector release is published.
+pglast==7.21

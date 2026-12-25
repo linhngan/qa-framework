@@ -57,6 +57,20 @@
           { "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}\"/scripts/vault-sync.mjs --session-end", "timeout": 5 }
         ]
       }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/fleet-log.mjs", "timeout": 5 }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          { "type": "command", "command": "node \"${CLAUDE_PROJECT_DIR}\"/.claude/hooks/fleet-log.mjs", "timeout": 5 }
+        ]
+      }
     ]
   }
 }

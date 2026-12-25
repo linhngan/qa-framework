@@ -60,13 +60,15 @@ describe('.claude/settings.json hooks', () => {
   const commands = (event) => (settings.hooks?.[event] ?? []).flatMap((group) => group.hooks ?? []);
   const script = (name) => `node "\${CLAUDE_PROJECT_DIR}"/scripts/${name}`;
 
-  it('wires the five reviewed hook events to the reviewed commands', () => {
+  it('wires the seven reviewed hook events to the reviewed commands', () => {
     assert.deepEqual(Object.keys(settings.hooks ?? {}).sort(), [
       'PostToolUse',
       'PreToolUse',
       'SessionEnd',
       'SessionStart',
       'Stop',
+      'SubagentStart',
+      'SubagentStop',
     ]);
     assert.deepEqual(
       commands('PreToolUse').map((h) => h.command),
@@ -89,6 +91,17 @@ describe('.claude/settings.json hooks', () => {
       [script('vault-sync.mjs --session-end')],
     );
     assert.equal(commands('SessionEnd')[0].timeout, 5);
+    // T08B: both subagent events run only the fleet logger, with no matcher and a 5 s cap.
+    for (const event of ['SubagentStart', 'SubagentStop']) {
+      assert.deepEqual(
+        commands(event).map((h) => [h.command, h.timeout]),
+        [['node "${CLAUDE_PROJECT_DIR}"/.claude/hooks/fleet-log.mjs', 5]],
+      );
+      assert.deepEqual(
+        settings.hooks[event].map((group) => group.matcher),
+        [undefined],
+      );
+    }
   });
 
   it('matches Edit and Write for the guard and the recorder', () => {
@@ -103,7 +116,7 @@ describe('.claude/settings.json hooks', () => {
   it('every hooked script exists, so no hook is silently unwired', () => {
     for (const event of Object.keys(settings.hooks)) {
       for (const hook of commands(event)) {
-        const match = /scripts\/[\w/.-]+\.mjs/.exec(hook.command);
+        const match = /(?:scripts|\.claude\/hooks)\/[\w/.-]+\.mjs/.exec(hook.command);
         assert.ok(match, `${event} command names a script: ${hook.command}`);
         assert.ok(existsSync(path.join(REPO, match[0])), `${match[0]} exists`);
       }

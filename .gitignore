@@ -24,3 +24,8 @@ playwright/.cache/
 Thumbs.db
 # Playwright MCP browser snapshots and console logs (local exploration output)
 .playwright-mcp/
+# API contract snapshots: kept local, they hold the course demo account's example values (rule 45, T7)
+test-design/contract/*.json
+# Subagent run log and run marker (rule 45 T08B; local runtime files)
+.claude/fleet-log.txt
+.claude/fleet-run.txt
