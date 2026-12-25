@@ -272,3 +272,51 @@ The 6 DIFF lines are shared-data drift, as the starting data allows: other users
 - Not covered: write probes, DDL, resets and the data-changing cases (TC-DB-010 to 014, TC-SDB-010 to 014, TC-DB-029, TC-SDB-022), which are out of scope.
 - `PGPASSWORD` is in the `psql` process environment, readable by the same user's processes (DB9). Nothing lints the `.sh` files.
 - One point in time: grants and shared data can change without notice.
+
+## Optional database tests (Week 3 T09)
+
+Status 2026-12-25 16:33 UTC (23:33 local): **not built, nothing executed against a database.** The plan was reviewed; only the dependency step was applied. The write of `tests/support/db.ts` was rejected by the person, so the helper, the facts module, the spec, the offline lifecycle test and the lint override do not exist. Core T05–T07 results above are unchanged.
+
+### What exists
+- `pg` 8.23.1 and `@types/pg` 8.23.1, exact dev dependencies (`npm view pg version` → 8.23.1; `npm install --save-dev --save-exact pg@8.23.1 @types/pg@8.23.1`). Uncommitted in `package.json` and `package-lock.json`.
+- Not created: `tests/support/db.ts` (`dbQuery`, `dbQueryOne`, `dbCount`, `dbClose`, `dbAvailable`, `requireDb`), `tests/support/seed-facts.ts` (`SEED_FACTS`; no such export existed before), `tests/db/db-integrity.spec.ts`, `safety/db-helper.test.ts`, the `eslint.config.mjs` override for `tests/support/db.ts`.
+
+### Commands actually run
+| Command | Result |
+|---|---|
+| `npm run typecheck`, `npm run lint`, `npm run format:check` | exit 0 (after the install) |
+| `npm run test:list` | 34 tests in 12 files; none under `tests/db` |
+| `npm run test:safety` | 371 tests: 371 pass, 0 fail, 0 skipped |
+| `npx cross-env APP_ENV=dev playwright test --list tests/db` | 0 tests in 0 files |
+| `npm audit` | 11 findings, all in the existing ESLint and TypeScript toolchain; none in `pg`. Not changed |
+
+### Counts
+| Check | Executed | Passed | Failed | Skipped |
+|---|---|---|---|---|
+| TC-SDB-002 store seed facts | 0 | 0 | 0 | 0 |
+| TC-DB-002 blog referential integrity (join) | 0 | 0 | 0 | 0 |
+| Draft ownership (every draft has an existing author; ID to be allocated) | 0 | 0 | 0 | 0 |
+| Guided invariant (below) | 0 | 0 | 0 | 0 |
+| No-access check, empty URL in one child process | 0 | — | — | — |
+| Named skips and no secret output | not checked: no output exists | — | — | — |
+
+### Planned commands (not run), zsh
+A variable set at the start of a line applies to that one child process only; `.env` and the parent session are unchanged.
+```zsh
+STUDENT_DATABASE_URL= RUN_DB_TESTS=1 npx cross-env APP_ENV=dev playwright test tests/db   # no access: named skip, no connection
+npx cross-env APP_ENV=dev playwright test tests/db                                         # not opted in: named skip
+RUN_DB_TESTS=1 npx cross-env APP_ENV=dev playwright test tests/db                          # live reads, only with DB6 approval
+```
+
+### Guided invariant (planned, not run)
+`articles.status` is only `draft` or `published`. Owner: **the database**, through a CHECK constraint ([database map](../vault/wiki/01-framework/db-map.md), articles). Planned assertion: read the constraint definition from `pg_constraint` and expect exactly the two literals, instead of counting rows, which cannot fail while the constraint exists. Contrast, owned by the application and not provable from the database: comment email format ("no format check in the database") and draft visibility (Q5, Q6).
+
+### Enforcement limits
+- **Read-only enforcement: not verified.** No instructor-approved isolated disposable database exists, so no rejected-write probe ran (`INSERT` expected 25006, `SET TRANSACTION READ WRITE` 25001, two statements 42601). Write probes on the shared database are never run.
+- No read-only role is issued: the login role may add, change and delete rows (rule 30 DB5). The planned protection is the read-only transaction on one connection, the extended protocol (one statement) and the read-only session default.
+- Found in the installed `pg` source, unverified against a database: URL parameters override code settings (an `options=` parameter could undo the read-only session default; the plan refuses unknown URL parameters); `sslmode=require` is treated as `verify-full` unless the URL sets `uselibpqcompat=true`, unlike `psql`.
+
+### Open before any live run
+- Approval of the rule changes: CLAUDE.md "Not yet in scope: Database" (CRITICAL), rule 30 DB1, DB3, DB6 and rule 20 D7.
+- Approval of each database session (DB6); `npm test` is allowed without a prompt, hence the planned `RUN_DB_TESTS=1` opt-in.
+- Q9: no approved source names the seeded draft's owner.
