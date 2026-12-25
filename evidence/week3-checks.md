@@ -320,3 +320,73 @@ RUN_DB_TESTS=1 npx cross-env APP_ENV=dev playwright test tests/db               
 - Approval of the rule changes: CLAUDE.md "Not yet in scope: Database" (CRITICAL), rule 30 DB1, DB3, DB6 and rule 20 D7.
 - Approval of each database session (DB6); `npm test` is allowed without a prompt, hence the planned `RUN_DB_TESTS=1` opt-in.
 - Q9: no approved source names the seeded draft's owner.
+
+## Final checks (Week 3)
+
+**Status: all local checks pass; on dev, 33 of 34 discovered application tests passed and 1 failed (TC-API-070, product failure). The required Blog baseline is NOT complete:** 9 planned scenarios have no test, and the admin and other-author parts are blocked (Q8). No mentor review of these results is recorded.
+
+### Code state and target
+- Branch `week-3` at `764a3db`, in sync with `origin/week-3`. Uncommitted: only the person's journals in `vault/12-progress-report/`. No file under `tests/`, `pages/`, `env/` or `playwright.config.ts` changed since `c9f6f74` (2026-12-20).
+- Target: dev, `https://dev.ai-orchestration-courses.com`, from `getTarget()`; `APP_ENV=dev` per command through `cross-env`, `BASE_URL` unset. Node v24.21.0, Playwright 1.61.1. No production request.
+- Approval: the person approved the local checks (commands 1–5) and the dev API and UI runs (commands 6–7) of the reviewed audit plan on 2026-12-25.
+
+### Results (2026-12-25 UTC)
+| When | Command | Discovered | Passed | Failed | Skipped | Setup errors |
+|---|---|---|---|---|---|---|
+| 16:46:13 | `npm run test:safety` | 371 (framework, not application) | 371 | 0 | 0 | 0 |
+| 16:46 | `npm run format:check`, `npm run lint`, `npm run typecheck` | — | exit 0 each | — | — | — |
+| 16:46 | `npm run vault:check` (generated spec notes) | 12 specs | 12 current, 0 written | 0 problems | — | — |
+| 16:46 | `node scripts/vault-sync.mjs --links` | 40 notes, 169 links | 0 errors | 0 warnings | — | — |
+| 16:46 | `npm run test:list` | 34 tests in 12 files | — | — | — | — |
+| 16:46:57–16:47:11 | `npx cross-env APP_ENV=dev playwright test tests/blog/api --reporter=list,json --retries=0` | 28 in 7 files | 27 | 1 (TC-API-070) | 0 | 0 |
+| 16:47:12–16:47:24 | `npx cross-env APP_ENV=dev playwright test tests/blog/home.smoke.spec.ts tests/blog/article-detail.smoke.spec.ts tests/blog/category-filter.smoke.spec.ts tests/blog/categories.smoke.spec.ts tests/blog/role-sessions.spec.ts --reporter=list,json --retries=0` | 6 in 5 files | 6 | 0 | 0 | 0 |
+
+- TC-API-070: "a guest must not receive a draft (got status 200)", one error; the same product failure as on 2026-12-20 ([Failures and corrections](#failures-and-corrections), Q5). Kept failing (rule 40, A5).
+- An earlier approved API run (16:45:20–16:45:34 UTC, same command) gave the same 27 passed, 1 failed. A UI attempt right after it executed 0 tests ("No tests found": the five paths reached Playwright as one argument) and sent no request.
+- Cleanup: in both API runs, the 5 delete steps raised no error, including in the failed test; each write test reads its ids back as 404 ([Cleanup proof](#cleanup-proof)). The UI run created no data and made 2 `AUTHOR` logins; logout does not revoke sessions (Q11). The UI run cleared `test-results/`, so the API failure trace is not kept.
+- Output check: no demo account value, bearer token or JWT in any run output. Logs stay outside the repo.
+
+### Application scenario count
+Counted once each; separate from the 371 framework safety tests, retries, browser projects, fixture logins, agent-practice designs and the optional database tests.
+
+| | Count |
+|---|---|
+| Planned (Week 2 browser 5, API 34, new browser 4) | **43**. The catalog's Planned count says 42 with 33 API cases; it predates TC-API-077 and is not yet corrected |
+| Implemented and discovered | 34 (28 API, 5 Week 2 browser, TC-UI-063) |
+| Passed in the final run | 33 |
+| Failed | 1 (TC-API-070, product) |
+| No test | 9: TC-API-011, 029, 030, 031, 040, 071; TC-UI-003, 004, 021 |
+
+### Blog baseline map (final state)
+Case-level detail: [coverage map](#coverage-map-required-blog-api-behaviour--source--case--test--result) and the [catalog baseline map](../vault/sources/test-catalog/index.md#baseline-map). Results below are from the final run on 2026-12-25.
+
+| Behaviour | Passed | Failed | No test or part blocked (named blocker) |
+|---|---|---|---|
+| Authentication success and rejection | TC-API-010, 012, 013, 014, 015, 077 | — | TC-API-011 (lockout decision) |
+| Session independence (API and browser fixtures) | TC-API-073, TC-UI-063 (guest and author) | — | Admin part of both (Q8) |
+| Guest draft visibility | TC-API-020, 021, 022 | TC-API-070 (Q5) | TC-API-071 (Q6, Q8); TC-UI-021 (Week 4) |
+| Test-owned article create, read, update, delete | TC-API-026, 075, 032 | — | Create and delete status decision (Q1) |
+| Permissions: owner, other author, guest, admin | TC-API-028, 074; TC-API-060, 072 (guest and author or owner) | — | TC-API-029, 030, 031; other-author and admin parts of 060 and 072 (Q8) |
+| Required-field and boundary validation | TC-API-023, 043; TC-API-027 (required fields) | — | Article minimum lengths (Q3); exact error statuses (Q2) |
+| Comment ownership | TC-API-072 (guided case), 041; cascade observed in cleanup | — | TC-API-040 (Q9); other-author part of 072 (Q8) |
+| Filtering and pagination | TC-API-024, 025, 076, 023; TC-UI-024 | — | — |
+| Delay | TC-API-033, 042 (lower bound) | — | Cap value (Q4) |
+| Privacy of the users payload | TC-API-063 (profile) | — | List part (Q8) |
+| Role-based navigation (browser) | — | — | TC-UI-003, 004 (Week 4) |
+| Week 2 browser tests | TC-UI-001 ×2, 024, 030, 064 | — | — |
+
+### Week 3 evidence, by link
+- T01 database access and privileges: [rule 30](../.claude/rules/30-db-postgres.md) DB8; T02 [database map](../vault/wiki/01-framework/db-map.md); T03 [Jira access](../vault/sources/jira/task03-access.md) and [safe-input samples](agent-quality/week-3-safe-input.md); T04 [catalog](../vault/sources/test-catalog/index.md) and its live sample; T05 [API checks](#api-checks-week-3-t05); T06 [role sessions](#authentication-and-role-sessions-week-3-t06); T07 [permissions and starting data](#permissions-and-starting-data-week-3-t07).
+- T08 single designer: input [SCRUM-15](../test-design/inputs/SCRUM-15.md); design and review [SCRUM-15 AC2](../test-design/designs/SCRUM-15-AC2-2026-12-23.md) (decisions: TC-API-011 kept as Gap; N1 narrowed; N2 rejected; N3 folded into TC-API-011 and 012); [write-boundary record](../test-design/records/write-boundary-2026-12-23.md) (fixture unchanged; no write denial was triggered).
+- T08B three designers: [SCRUM-29](../test-design/designs/SCRUM-29-variants-stock-2026-12-23.md), [SCRUM-33](../test-design/designs/SCRUM-33-listing-2026-12-23.md), [SCRUM-37](../test-design/designs/SCRUM-37-payment-matrix-2026-12-23.md); [digest](../test-design/records/T08B-digest-2026-12-23.md) (parallel run, 156 s; A-4 combined with TC-SAPI-021, decided by the person); [store cases](../vault/sources/test-catalog/store.md) (TC-SUI-052, TC-SAPI-074 new; store cases outside the Blog baseline).
+
+### Optional work
+- T09 database tests: chosen and planned, **not built**; 0 executed; read-only enforcement not verified (no approved disposable database). See [Optional database tests](#optional-database-tests-week-3-t09).
+- Production: no read subset reviewed or run; every spec is dev-only (`runIfEnv(test, ['dev'])`).
+
+### Unresolved
+1. TC-API-070 product failure: defect report (a Jira write, separate approval) and Q5.
+2. Blocked by identities or data: Q8 (admin, second author), Q9 (seeded comments), the TC-API-011 lockout decision.
+3. Open source questions: Q1–Q7, Q10, Q11, Q13; store Q18–Q21; database Q16, Q17.
+4. Records not yet corrected (each needs its own approved edit): the catalog Planned count (33/42 → 34/43); TC-API-070 marked Gap in `blog-api.md` although a test exists and fails; the TC-SDB rows still "not run"; this file's opening line and T05 open issue 4; the T09 note that `pg` is uncommitted (it is in `c5b73cb`); rule 30 DB9 and rule 45 T7 out-of-date lines.
+5. `npm test` runs write specs without a prompt (G4 gap); runs are made by explicit file lists.
